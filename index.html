@@ -1,0 +1,469 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1,
+    user-scalable=no, viewport-fit=cover">
+
+  <meta name="theme-color" content="#10151b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <title>ALTENSTEIG CITY</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #10151b;
+      color: white;
+      font-family: Arial, sans-serif;
+      touch-action: none;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+    }
+
+    #game {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #18232b;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        linear-gradient(135deg,
+          rgba(7,12,18,.97),
+          rgba(20,35,43,.91));
+    }
+
+    .panel {
+      width: min(440px, 90vw);
+      padding: 28px;
+      text-align: center;
+      background: rgba(15,22,29,.95);
+      border: 1px solid #53616d;
+      border-radius: 18px;
+      box-shadow: 0 15px 50px #0009;
+    }
+
+    .logo {
+      font-size: clamp(30px, 7vw, 48px);
+      font-weight: 900;
+      letter-spacing: 3px;
+    }
+
+    .subtitle {
+      color: #a9bac5;
+      margin: 10px 0 24px;
+      letter-spacing: 3px;
+      font-size: 12px;
+    }
+
+    button {
+      border: 0;
+      color: white;
+      background: #a87532;
+      padding: 14px 20px;
+      border-radius: 9px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    button:active {
+      transform: scale(.96);
+    }
+
+    .mainButton {
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    .secondary {
+      background: #34434e;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .skins {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    .skin {
+      width: 75px;
+      height: 95px;
+      padding: 5px;
+      font-size: 34px;
+      background: #293943;
+      border: 2px solid #60717b;
+    }
+
+    .skin.selected {
+      border-color: #e8ad58;
+      background: #47545b;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    #topInfo {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      padding: 10px 14px;
+      background: #101820c9;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+
+    #lookHint {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      color: #ffffffa9;
+      font-size: 11px;
+    }
+
+    #joystick {
+      position: absolute;
+      left: max(25px, env(safe-area-inset-left));
+      bottom: max(25px, env(safe-area-inset-bottom));
+      width: 125px;
+      height: 125px;
+      border-radius: 50%;
+      background: #ffffff22;
+      border: 2px solid #ffffff66;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #stick {
+      position: absolute;
+      left: 36px;
+      top: 36px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #ffffffc9;
+    }
+
+    #actions {
+      position: absolute;
+      right: max(22px, env(safe-area-inset-right));
+      bottom: max(25px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: end;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .action {
+      width: 65px;
+      height: 65px;
+      padding: 5px;
+      border-radius: 50%;
+      background: #263d4ddd;
+      border: 2px solid #ffffff88;
+      font-size: 12px;
+    }
+
+    #jump {
+      width: 78px;
+      height: 78px;
+      background: #a87532e8;
+    }
+
+    @media (orientation: portrait) {
+      #game {
+        width: 100vw;
+        height: 100dvh;
+      }
+
+      #rotateNotice {
+        display: flex;
+      }
+    }
+
+    #rotateNotice {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 25px;
+      background: #10151b;
+    }
+
+    @media (orientation: landscape) {
+      #rotateNotice {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="game">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div id="rotateNotice">
+    <div>
+      <h2>ALTENSTEIG CITY</h2>
+      <p style="margin-top:12px">
+        Bitte drehe dein Handy ins Querformat.
+      </p>
+    </div>
+  </div>
+
+  <section id="startScreen" class="screen">
+    <div class="panel">
+      <div class="logo">ALTENSTEIG</div>
+      <div class="subtitle">C I T Y</div>
+      <p>Willkommen in deiner Stadt.</p>
+      <button class="mainButton" id="createButton">
+        CHARAKTER ERSTELLEN
+      </button>
+    </div>
+  </section>
+
+  <section id="characterScreen" class="screen hidden">
+    <div class="panel">
+      <h2>DEIN CHARAKTER</h2>
+      <p class="subtitle">Wähle deinen Start-Look</p>
+
+      <div class="skins">
+        <button class="skin selected" data-skin="1">👨🏻</button>
+        <button class="skin" data-skin="2">👨🏽</button>
+        <button class="skin" data-skin="3">👨🏿</button>
+      </div>
+
+      <p id="skinName">Outfit 1 ausgewählt</p>
+
+      <button class="mainButton" id="startButton">
+        SPIEL STARTEN
+      </button>
+
+      <button class="mainButton secondary" id="backButton">
+        ZURÜCK
+      </button>
+    </div>
+  </section>
+
+  <section id="loadingScreen" class="screen hidden">
+    <div class="panel">
+      <h2>ALTENSTEIG CITY</h2>
+      <p style="margin-top:15px">
+        Die Stadt wird vorbereitet ...
+      </p>
+    </div>
+  </section>
+
+  <div id="hud" class="hidden">
+    <div id="topInfo">
+      ALTENSTEIG CITY<br>
+      <span id="clock">08:00</span>
+      | Online: <span id="players">1</span>
+    </div>
+
+    <div id="lookHint">
+      RECHTS ZIEHEN = KAMERA
+    </div>
+
+    <div id="joystick">
+      <div id="stick"></div>
+    </div>
+
+    <div id="actions">
+      <button class="action" id="run">RENNEN</button>
+      <button class="action" id="jump">SPRINGEN</button>
+    </div>
+  </div>
+
+  <script>
+    // Versucht, den Bildschirm auf Querformat zu sperren.
+    // iOS Safari unterstützt diese Funktion nicht immer.
+    async function prepareScreen() {
+      try {
+        if (screen.orientation &&
+            screen.orientation.lock) {
+          await screen.orientation.lock("landscape");
+        }
+      } catch (error) {
+        console.log("Querformat wird vom Browser verwaltet.");
+      }
+    }
+
+    // Vollbild nur nach einer Nutzeraktion.
+    async function enterFullscreen() {
+      try {
+        if (!document.fullscreenElement &&
+            document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (error) {
+        console.log("Vollbild nicht verfügbar.");
+      }
+
+      await prepareScreen();
+    }
+
+    const startScreen =
+      document.getElementById("startScreen");
+
+    const characterScreen =
+      document.getElementById("characterScreen");
+
+    const loadingScreen =
+      document.getElementById("loadingScreen");
+
+    const hud = document.getElementById("hud");
+
+    let selectedSkin = 1;
+
+    document.getElementById("createButton").onclick = async () => {
+      await enterFullscreen();
+
+      startScreen.classList.add("hidden");
+      characterScreen.classList.remove("hidden");
+    };
+
+    document.getElementById("backButton").onclick = () => {
+      characterScreen.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+    };
+
+    document.querySelectorAll(".skin").forEach(button => {
+      button.onclick = () => {
+        document.querySelectorAll(".skin").forEach(s => {
+          s.classList.remove("selected");
+        });
+
+        button.classList.add("selected");
+        selectedSkin = Number(button.dataset.skin);
+
+        document.getElementById("skinName").textContent =
+          "Outfit " + selectedSkin + " ausgewählt";
+      };
+    });
+
+    document.getElementById("startButton").onclick = async () => {
+      await enterFullscreen();
+
+      characterScreen.classList.add("hidden");
+      loadingScreen.classList.remove("hidden");
+
+      setTimeout(() => {
+        loadingScreen.classList.add("hidden");
+        hud.classList.remove("hidden");
+      }, 1200);
+    };
+
+    // Joystick
+    const joystick = document.getElementById("joystick");
+    const stick = document.getElementById("stick");
+
+    let joystickActive = false;
+
+    joystick.addEventListener("pointerdown", event => {
+      joystickActive = true;
+      joystick.setPointerCapture(event.pointerId);
+      moveStick(event);
+    });
+
+    joystick.addEventListener("pointermove", event => {
+      if (joystickActive) moveStick(event);
+    });
+
+    function moveStick(event) {
+      const rect = joystick.getBoundingClientRect();
+
+      let x = event.clientX - (rect.left + rect.width / 2);
+      let y = event.clientY - (rect.top + rect.height / 2);
+
+      const max = 38;
+      const length = Math.hypot(x, y);
+
+      if (length > max) {
+        x = x / length * max;
+        y = y / length * max;
+      }
+
+      stick.style.left = (38 + x) + "px";
+      stick.style.top = (38 + y) + "px";
+    }
+
+    function resetStick() {
+      joystickActive = false;
+      stick.style.left = "36px";
+      stick.style.top = "36px";
+    }
+
+    joystick.addEventListener("pointerup", resetStick);
+    joystick.addEventListener("pointercancel", resetStick);
+
+    // Sprung- und Sprint-Eingaben
+    document.getElementById("jump").onclick = () => {
+      console.log("Sprung-Eingabe");
+    };
+
+    document.getElementById("run").addEventListener(
+      "pointerdown", () => {
+        document.getElementById("run").style.background =
+          "#a87532";
+      }
+    );
+
+    document.getElementById("run").addEventListener(
+      "pointerup", () => {
+        document.getElementById("run").style.background =
+          "#263d4ddd";
+      }
+    );
+  </script>
+
+  <script type="module" src="./game.js"></script>
+
+</body>
+</html>
